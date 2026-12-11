@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Server Error — CARE_MED{% endblock %}
+{% block public_content %}
+<div class="auth-page">
+  <div class="auth-card" style="text-align:center;">
+    <span class="badge badge-red" style="margin-bottom:0.8rem;">500</span>
+    <h2>Something Went Wrong</h2>
+    <p style="color:var(--text-muted);margin:0.75rem 0 1.4rem;">Please verify your database connection or try again.</p>
+    <a href="{{ url_for('main.landing') }}" class="btn btn-primary">Return Home</a>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="card"><div class="card-body empty-state"><h2>500 — Internal Server Error</h2></div></div>
+{% endblock %}

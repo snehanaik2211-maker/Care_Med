@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Medication Schedules — CARE_MED{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Medication Schedules</h1>
+    <p class="page-subtitle">Daily scheduled medications for your assigned residents.</p>
+  </div>
+  <a href="{{ url_for('caretaker.administration') }}" class="btn btn-primary">Go to Administration</a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Scheduled Time</th>
+          <th>Resident</th>
+          <th>Medicine</th>
+          <th>Dosage &amp; Frequency</th>
+          <th>Special Instructions</th>
+          <th>Today's Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in schedules %}
+          <tr>
+            <td class="mono">{{ s.scheduled_time|time12 }}</td>
+            <td><strong>{{ s.resident_name }}</strong> <span class="badge badge-blue">Rm {{ s.room_number }}</span></td>
+            <td><strong>{{ s.medicine_name }}</strong></td>
+            <td>{{ s.dosage }} &middot; {{ s.frequency }}</td>
+            <td style="font-size:0.83rem;color:var(--text-muted);">{{ s.special_instructions or '—' }}</td>
+            <td>
+              <span class="badge {{ 'badge-green' if s.today_status == 'Administered' else ('badge-red' if s.today_status == 'Missed' else 'badge-amber') }}">
+                {{ s.today_status or 'Pending' }}
+              </span>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="empty-state">No medication schedules assigned.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

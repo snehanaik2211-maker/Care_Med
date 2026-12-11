@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+{% block title %}Shift Management — CARE_MED{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Caretaker Shift Management</h1>
+    <p class="page-subtitle">Create Morning, Afternoon, Evening, and Night shifts and view daily &amp; weekly schedules.</p>
+  </div>
+  <div class="filter-bar">
+    <button type="button" class="btn btn-secondary" onclick="openModal('createShiftModal')">+ Create Shift Template</button>
+    <button type="button" class="btn btn-primary" onclick="openModal('assignShiftModal')">+ Assign Caretaker to Shift</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Shift Templates</span>
+  </div>
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Shift Name</th>
+          <th>Type</th>
+          <th>Start Time</th>
+          <th>End Time</th>
+          <th>Description</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in shifts %}
+          <tr>
+            <td><strong>{{ s.shift_name }}</strong></td>
+            <td><span class="badge badge-teal">{{ s.shift_type }}</span></td>
+            <td class="mono">{{ s.start_time|time12 }}</td>
+            <td class="mono">{{ s.end_time|time12 }}</td>
+            <td style="color:var(--text-muted);">{{ s.description or '—' }}</td>
+            <td>
+              <button type="button" class="btn btn-sm btn-outline" onclick='openEditShift({{ s|tojson }})'>Edit Shift</button>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="empty-state">No shift templates created yet. Create Morning, Afternoon, Evening, or Night shifts.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Daily Shift Schedule ({{ selected_date }})</span>
+    <form method="GET" action="{{ url_for('admin.shifts') }}" class="filter-bar">
+      <input type="date" name="date" value="{{ selected_date }}" style="width:auto;">
+      <button type="submit" class="btn btn-sm btn-secondary">View Date</button>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Shift</th>
+          <th>Timing</th>
+          <th>Caretaker</th>
+          <th>Assigned Residents</th>
+          <th>Notes</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in daily_assignments %}
+          <tr>
+            <td><span class="badge badge-blue">{{ a.shift_type }}</span> {{ a.shift_name }}</td>
+            <td class="mono">{{ a.start_time|time12 }} - {{ a.end_time|time12 }}</td>
+            <td><strong>{{ a.caretaker_name }}</strong> ({{ a.caretaker_code }})</td>
+            <td style="font-size:0.83rem;">{{ a.assigned_residents or 'None' }}</td>
+            <td style="font-size:0.82rem;color:var(--text-muted);">{{ a.notes or '—' }}</td>
+            <td>
+              <div style="display:flex;gap:0.4rem;">
+                <button type="button" class="btn btn-sm btn-outline" onclick='openEditAssignment({{ a|tojson }})'>Reassign</button>
+                <form method="POST" action="{{ url_for('admin.delete_shift_assignment', assignment_id=a.shift_assignment_id) }}">
+                  <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="empty-state">No shifts assigned for {{ selected_date }}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Weekly Shift Schedule ({{ week_start }} to {{ week_end }})</span>
+  </div>
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Shift</th>
+          <th>Timing</th>
+          <th>Caretaker</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for w in weekly_assignments %}
+          <tr>
+            <td class="mono">{{ w.shift_date }}</td>
+            <td><span class="badge badge-teal">{{ w.shift_type }}</span> {{ w.shift_name }}</td>
+            <td class="mono">{{ w.start_time|time12 }} - {{ w.end_time|time12 }}</td>
+            <td><strong>{{ w.caretaker_name }}</strong></td>
+            <td style="color:var(--text-muted);font-size:0.83rem;">{{ w.notes or '—' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="empty-state">No shift assignments for this week.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Create Shift Modal -->
+<div class="modal-backdrop" id="createShiftModal">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-header">
+      <h3>Create Shift</h3>
+      <button type="button" class="modal-close" onclick="closeModal('createShiftModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" action="{{ url_for('admin.create_shift') }}">
+        <div class="form-group">
+          <label>Shift Name *</label>
+          <input type="text" name="shift_name" required placeholder="e.g. Morning Duty">
+        </div>
+        <div class="form-group">
+          <label>Shift Type *</label>
+          <select name="shift_type" required>
+            <option value="Morning">Morning</option>
+            <option value="Afternoon">Afternoon</option>
+            <option value="Evening">Evening</option>
+            <option value="Night">Night</option>
+          </select>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Start Time *</label>
+            <input type="time" name="start_time" required>
+          </div>
+          <div class="form-group">
+            <label>End Time *</label>
+            <input type="time" name="end_time" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <input type="text" name="description" placeholder="Optional duty instructions">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:0.6rem;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('createShiftModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Shift</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Shift Modal -->
+<div class="modal-backdrop" id="editShiftModal">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-header">
+      <h3>Edit Shift Template</h3>
+      <button type="button" class="modal-close" onclick="closeModal('editShiftModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" id="editShiftForm">
+        <div class="form-group">
+          <label>Shift Name *</label>
+          <input type="text" name="shift_name" id="esh_name" required>
+        </div>
+        <div class="form-group">
+          <label>Shift Type *</label>
+          <select name="shift_type" id="esh_type" required>
+            <option value="Morning">Morning</option>
+            <option value="Afternoon">Afternoon</option>
+            <option value="Evening">Evening</option>
+            <option value="Night">Night</option>
+          </select>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Start Time *</label>
+            <input type="time" name="start_time" id="esh_start" required>
+          </div>
+          <div class="form-group">
+            <label>End Time *</label>
+            <input type="time" name="end_time" id="esh_end" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <input type="text" name="description" id="esh_desc">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:0.6rem;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('editShiftModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update Shift</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Assign Shift Modal -->
+<div class="modal-backdrop" id="assignShiftModal">
+  <div class="modal-box" style="max-width:500px;">
+    <div class="modal-header">
+      <h3>Assign Caretaker to Shift</h3>
+      <button type="button" class="modal-close" onclick="closeModal('assignShiftModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" action="{{ url_for('admin.assign_shift') }}">
+        <div class="form-group">
+          <label>Shift *</label>
+          <select name="shift_id" required>
+            {% for s in shifts %}
+              <option value="{{ s.shift_id }}">{{ s.shift_name }} ({{ s.shift_type }}: {{ s.start_time|time12 }} - {{ s.end_time|time12 }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Caretaker *</label>
+          <select name="caretaker_id" required>
+            {% for c in caretakers %}
+              <option value="{{ c.caretaker_id }}">{{ c.full_name }} ({{ c.caretaker_code }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>From Date *</label>
+            <input type="date" name="shift_date" value="{{ selected_date }}" required>
+          </div>
+          <div class="form-group">
+            <label>To Date (for multi-day/week)</label>
+            <input type="date" name="end_date" value="{{ selected_date }}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <input type="text" name="notes" placeholder="Optional shift instructions">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:0.6rem;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('assignShiftModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Assign Shift</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Reassign Shift Modal -->
+<div class="modal-backdrop" id="editAssignmentModal">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-header">
+      <h3>Edit Shift Assignment</h3>
+      <button type="button" class="modal-close" onclick="closeModal('editAssignmentModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" id="editAssignmentForm">
+        <div class="form-group">
+          <label>Shift *</label>
+          <select name="shift_id" id="ea_shift" required>
+            {% for s in shifts %}
+              <option value="{{ s.shift_id }}">{{ s.shift_name }} ({{ s.shift_type }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Caretaker *</label>
+          <select name="caretaker_id" id="ea_caretaker" required>
+            {% for c in caretakers %}
+              <option value="{{ c.caretaker_id }}">{{ c.full_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date *</label>
+          <input type="date" name="shift_date" id="ea_date" required>
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <input type="text" name="notes" id="ea_notes">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:0.6rem;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('editAssignmentModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function fmtT(v) { return v ? String(v).slice(0, 5).padStart(5, '0') : ''; }
+function openEditShift(s) {
+  document.getElementById('editShiftForm').action = `/admin/shifts/${s.shift_id}/edit`;
+  document.getElementById('esh_name').value = s.shift_name || '';
+  document.getElementById('esh_type').value = s.shift_type || 'Morning';
+  document.getElementById('esh_start').value = fmtT(s.start_time);
+  document.getElementById('esh_end').value = fmtT(s.end_time);
+  document.getElementById('esh_desc').value = s.description || '';
+  openModal('editShiftModal');
+}
+function openEditAssignment(a) {
+  document.getElementById('editAssignmentForm').action = `/admin/shifts/assignments/${a.shift_assignment_id}/edit`;
+  document.getElementById('ea_shift').value = a.shift_id;
+  document.getElementById('ea_caretaker').value = a.caretaker_id;
+  document.getElementById('ea_date').value = String(a.shift_date).slice(0, 10);
+  document.getElementById('ea_notes').value = a.notes || '';
+  openModal('editAssignmentModal');
+}
+</script>
+{% endblock %}

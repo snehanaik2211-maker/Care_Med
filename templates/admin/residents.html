@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}Resident Management — CARE_MED{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Resident Management</h1>
+    <p class="page-subtitle">Add, search, assign rooms &amp; caretakers, and manage old age home residents.</p>
+  </div>
+  <button type="button" class="btn btn-primary" onclick="openModal('addResidentModal')">+ Add New Resident</button>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <form method="GET" action="{{ url_for('admin.residents') }}" class="filter-bar">
+      <input type="text" name="q" value="{{ search }}" placeholder="Search by resident name, room number, or ID..." style="max-width:340px;">
+      <select name="status" style="max-width:170px;">
+        <option value="all" {{ 'selected' if status_filter == 'all' }}>All Statuses</option>
+        <option value="active" {{ 'selected' if status_filter == 'active' }}>Active Only</option>
+        <option value="inactive" {{ 'selected' if status_filter == 'inactive' }}>Deactivated</option>
+      </select>
+      <button type="submit" class="btn btn-secondary">Search</button>
+      {% if search or status_filter != 'all' %}
+        <a href="{{ url_for('admin.residents') }}" class="btn btn-outline">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Resident ID</th>
+          <th>Full Name</th>
+          <th>Age / Gender</th>
+          <th>Room</th>
+          <th>Allergies &amp; Conditions</th>
+          <th>Assigned Caretaker</th>
+          <th>Admission Date</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in residents %}
+          <tr>
+            <td class="mono">{{ r.resident_code }}</td>
+            <td>
+              <strong>{{ r.full_name }}</strong>
+              {% if r.medical_notes %}
+                <div style="font-size:0.78rem;color:var(--text-muted);">{{ r.medical_notes }}</div>
+              {% endif %}
+            </td>
+            <td>{{ r.age }} yrs / {{ r.gender }}</td>
+            <td><span class="badge badge-blue mono">{{ r.room_number }}</span></td>
+            <td style="font-size:0.82rem;">
+              <div><strong>Allergies:</strong> {{ r.allergies or 'None' }}</div>
+              <div><strong>Conditions:</strong> {{ r.medical_conditions or 'None' }}</div>
+            </td>
+            <td>{{ r.assigned_caretaker_name or 'Unassigned' }}</td>
+            <td class="mono">{{ r.admission_date }}</td>
+            <td>
+              <span class="badge {{ 'badge-green' if r.is_active else 'badge-gray' }}">
+                {{ 'Active' if r.is_active else 'Inactive' }}
+              </span>
+            </td>
+            <td>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm btn-outline"
+                  onclick='openEditResident({{ r|tojson }})'>Edit</button>
+                <form method="POST" action="{{ url_for('admin.toggle_resident', resident_id=r.resident_id) }}">
+                  <button type="submit" class="btn btn-sm {{ 'btn-warning' if r.is_active else 'btn-success' }}">
+                    {{ 'Deactivate' if r.is_active else 'Activate' }}
+                  </button>
+                </form>
+                <form method="POST" action="{{ url_for('admin.delete_resident', resident_id=r.resident_id) }}" onsubmit="return confirm('Remove this resident permanently?');">
+                  <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="9" class="empty-state">No residents found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Resident Modal -->
+<div class="modal-backdrop" id="addResidentModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Add New Resident</h3>
+      <button type="button" class="modal-close" onclick="closeModal('addResidentModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" action="{{ url_for('admin.add_resident') }}">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Full Name *</label>
+            <input type="text" name="full_name" required>
+          </div>
+          <div class="form-group">
+            <label>Age *</label>
+            <input type="number" name="age" min="1" max="130" required>
+          </div>
+          <div class="form-group">
+            <label>Gender *</label>
+            <select name="gender" required>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Room Number *</label>
+            <input type="text" name="room_number" required placeholder="e.g. 101-A">
+          </div>
+          <div class="form-group">
+            <label>Assigned Caretaker</label>
+            <select name="caretaker_id">
+              <option value="">-- Select Caretaker --</option>
+              {% for c in caretakers %}
+                <option value="{{ c.caretaker_id }}">{{ c.full_name }} ({{ c.caretaker_code }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Date of Admission *</label>
+            <input type="date" name="admission_date" value="{{ today }}" required>
+          </div>
+          <div class="form-group full">
+            <label>Allergies</label>
+            <input type="text" name="allergies" placeholder="e.g. Penicillin, Peanuts">
+          </div>
+          <div class="form-group full">
+            <label>Existing Diseases / Medical Conditions</label>
+            <textarea name="medical_conditions" rows="2" placeholder="e.g. Hypertension, Type 2 Diabetes"></textarea>
+          </div>
+          <div class="form-group full">
+            <label>Additional Medical Notes</label>
+            <textarea name="medical_notes" rows="2"></textarea>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:0.6rem;margin-top:0.8rem;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('addResidentModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Resident</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Resident Modal -->
+<div class="modal-backdrop" id="editResidentModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Edit Resident</h3>
+      <button type="button" class="modal-close" onclick="closeModal('editResidentModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" id="editResidentForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Full Name *</label>
+            <input type="text" name="full_name" id="er_name" required>
+          </div>
+          <div class="form-group">
+            <label>Age *</label>
+            <input type="number" name="age" id="er_age" required>
+          </div>
+          <div class="form-group">
+            <label>Gender *</label>
+            <select name="gender" id="er_gender" required>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Room Number *</label>
+            <input type="text" name="room_number" id="er_room" required>
+          </div>
+          <div class="form-group">
+            <label>Assigned Caretaker</label>
+            <select name="caretaker_id" id="er_caretaker">
+              <option value="">-- Unassigned --</option>
+              {% for c in caretakers %}
+                <option value="{{ c.caretaker_id }}">{{ c.full_name }} ({{ c.caretaker_code }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Date of Admission *</label>
+            <input type="date" name="admission_date" id="er_admission" required>
+          </div>
+          <div class="form-group full">
+            <label>Allergies</label>
+            <input type="text" name="allergies" id="er_allergies">
+          </div>
+          <div class="form-group full">
+            <label>Existing Diseases / Medical Conditions</label>
+            <textarea name="medical_conditions" id="er_conditions" rows="2"></textarea>
+          </div>
+          <div class="form-group full">
+            <label>Additional Medical Notes</label>
+            <textarea name="medical_notes" id="er_notes" rows="2"></textarea>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:0.6rem;margin-top:0.8rem;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('editResidentModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update Resident</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function openEditResident(r) {
+  document.getElementById('editResidentForm').action = `/admin/residents/${r.resident_id}/edit`;
+  document.getElementById('er_name').value = r.full_name || '';
+  document.getElementById('er_age').value = r.age || '';
+  document.getElementById('er_gender').value = r.gender || 'Male';
+  document.getElementById('er_room').value = r.room_number || '';
+  document.getElementById('er_caretaker').value = r.assigned_caretaker_id || '';
+  document.getElementById('er_admission').value = (r.admission_date || '').slice(0, 10);
+  document.getElementById('er_allergies').value = r.allergies || '';
+  document.getElementById('er_conditions').value = r.medical_conditions || '';
+  document.getElementById('er_notes').value = r.medical_notes || '';
+  openModal('editResidentModal');
+}
+</script>
+{% endblock %}

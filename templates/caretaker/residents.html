@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Assigned Residents — CARE_MED{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>My Assigned Residents</h1>
+    <p class="page-subtitle">Read-only resident details, allergies, conditions, and scheduled medicines.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <form method="GET" action="{{ url_for('caretaker.residents') }}" class="filter-bar">
+      <input type="text" name="q" value="{{ search }}" placeholder="Search assigned resident by name or room..." style="max-width:320px;">
+      <button type="submit" class="btn btn-secondary">Search</button>
+      {% if search %}<a href="{{ url_for('caretaker.residents') }}" class="btn btn-outline">Reset</a>{% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Resident ID</th>
+          <th>Name &amp; Age</th>
+          <th>Room</th>
+          <th>Allergies &amp; Medical Conditions</th>
+          <th>Assigned Medicines &amp; Schedules</th>
+          <th>History</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in residents %}
+          <tr>
+            <td class="mono">{{ r.resident_code }}</td>
+            <td>
+              <strong>{{ r.full_name }}</strong>
+              <div style="font-size:0.8rem;color:var(--text-muted);">{{ r.age }} yrs &middot; {{ r.gender }}</div>
+            </td>
+            <td><span class="badge badge-blue mono">{{ r.room_number }}</span></td>
+            <td style="font-size:0.83rem;">
+              <div><strong>Allergies:</strong> {{ r.allergies or 'None' }}</div>
+              <div><strong>Conditions:</strong> {{ r.medical_conditions or 'None' }}</div>
+              {% if r.medical_notes %}<div style="color:var(--text-muted);">{{ r.medical_notes }}</div>{% endif %}
+            </td>
+            <td style="font-size:0.82rem;">
+              {% for m in meds_by_resident.get(r.resident_id, []) %}
+                <div style="margin-bottom:0.25rem;">
+                  <strong>{{ m.medicine_name }}</strong> ({{ m.dosage }}) — <span class="mono">{{ m.scheduled_time|time12 }}</span>
+                </div>
+              {% else %}
+                <span style="color:var(--text-muted);">No active medicines</span>
+              {% endfor %}
+            </td>
+            <td>
+              <a href="{{ url_for('caretaker.medical_history', resident_id=r.resident_id) }}" class="btn btn-sm btn-outline">View History</a>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="empty-state">No residents assigned to you.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

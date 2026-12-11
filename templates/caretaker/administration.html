@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Medication Administration — CARE_MED{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Medication Administration</h1>
+    <p class="page-subtitle">Manually confirm medication delivery. Actual administration time and caretaker are logged automatically.</p>
+  </div>
+  <form method="GET" action="{{ url_for('caretaker.administration') }}" class="filter-bar">
+    <input type="date" name="date" value="{{ date_filter }}" style="width:auto;">
+    <select name="status" style="width:auto;">
+      <option value="all" {{ 'selected' if status_filter == 'all' }}>All Statuses</option>
+      <option value="Pending" {{ 'selected' if status_filter == 'Pending' }}>Pending</option>
+      <option value="Administered" {{ 'selected' if status_filter == 'Administered' }}>Administered</option>
+      <option value="Missed" {{ 'selected' if status_filter == 'Missed' }}>Missed</option>
+    </select>
+    <button type="submit" class="btn btn-sm btn-secondary">Filter</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header"><span class="card-title">Tasks for {{ date_filter }}</span></div>
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Scheduled</th>
+          <th>Resident &amp; Room</th>
+          <th>Medicine &amp; Dosage</th>
+          <th>Status</th>
+          <th>Actual Time</th>
+          <th>Update Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tasks %}
+          <tr>
+            <td class="mono">{{ t.scheduled_time|time12 }}</td>
+            <td><strong>{{ t.resident_name }}</strong> <span class="badge badge-blue">Rm {{ t.room_number }}</span></td>
+            <td>
+              <strong>{{ t.medicine_name }}</strong> ({{ t.dosage }})
+              {% if t.special_instructions %}<div style="font-size:0.78rem;color:var(--text-muted);">{{ t.special_instructions }}</div>{% endif %}
+            </td>
+            <td>
+              <span class="badge {{ 'badge-green' if t.status == 'Administered' else ('badge-red' if t.status == 'Missed' else 'badge-amber') }}">
+                {{ t.status }}
+              </span>
+            </td>
+            <td class="mono" style="font-size:0.8rem;">
+              {{ t.administered_at.strftime('%I:%M %p') if t.administered_at else '—' }}
+              {% if t.administered_by_name %}<div style="font-size:0.74rem;color:var(--text-muted);">by {{ t.administered_by_name }}</div>{% endif %}
+            </td>
+            <td>
+              <form method="POST" action="{{ url_for('caretaker.update_administration_status', admin_id=t.admin_id) }}" style="display:flex;gap:0.35rem;flex-wrap:wrap;align-items:center;">
+                <input type="text" name="notes" value="{{ t.notes or '' }}" placeholder="Optional note" style="max-width:140px;padding:0.35rem 0.5rem;font-size:0.8rem;">
+                <button type="submit" name="status" value="Administered" class="btn btn-sm btn-success">Administered</button>
+                <button type="submit" name="status" value="Pending" class="btn btn-sm btn-warning">Pending</button>
+                <button type="submit" name="status" value="Missed" class="btn btn-sm btn-danger">Missed</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="empty-state">No medication tasks found for this date/filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span class="card-title">Medication Administration History</span></div>
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Time</th>
+          <th>Resident</th>
+          <th>Medicine</th>
+          <th>Status</th>
+          <th>Actual Time</th>
+          <th>Confirmed By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in history %}
+          <tr>
+            <td class="mono">{{ h.scheduled_date }}</td>
+            <td class="mono">{{ h.scheduled_time|time12 }}</td>
+            <td>{{ h.resident_name }} (Rm {{ h.room_number }})</td>
+            <td>{{ h.medicine_name }} ({{ h.dosage }})</td>
+            <td>
+              <span class="badge {{ 'badge-green' if h.status == 'Administered' else ('badge-red' if h.status == 'Missed' else 'badge-amber') }}">
+                {{ h.status }}
+              </span>
+            </td>
+            <td class="mono" style="font-size:0.8rem;">{{ h.administered_at.strftime('%Y-%m-%d %I:%M %p') if h.administered_at else '—' }}</td>
+            <td>{{ h.administered_by_name or '—' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="empty-state">No administration history yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

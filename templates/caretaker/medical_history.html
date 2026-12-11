@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Resident Medical History — CARE_MED{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Assigned Residents' Medical History</h1>
+    <p class="page-subtitle">View longitudinal clinical records and add new observations while preserving history.</p>
+  </div>
+  <button type="button" class="btn btn-primary" onclick="openModal('addCtHistoryModal')">+ Add Medical Record</button>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <form method="GET" action="{{ url_for('caretaker.medical_history') }}" class="filter-bar">
+      <label for="ctResFilter" style="margin:0;">Resident:</label>
+      <select name="resident_id" id="ctResFilter" style="max-width:300px;" onchange="this.form.submit()">
+        <option value="">All Assigned Residents</option>
+        {% for r in residents %}
+          <option value="{{ r.resident_id }}" {{ 'selected' if selected_resident_id|string == r.resident_id|string }}>
+            {{ r.full_name }} (Room {{ r.room_number }})
+          </option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Resident</th>
+          <th>Previous Diseases &amp; Conditions</th>
+          <th>Surgeries &amp; Admissions</th>
+          <th>Previous Meds &amp; Allergies</th>
+          <th>Observations</th>
+          <th>Recorded By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+          <tr>
+            <td class="mono">{{ rec.record_date }}</td>
+            <td><strong>{{ rec.resident_name }}</strong> (Rm {{ rec.room_number }})</td>
+            <td style="font-size:0.83rem;">
+              <div><strong>Diseases:</strong> {{ rec.previous_diseases or '—' }}</div>
+              <div><strong>Conditions:</strong> {{ rec.previous_conditions or '—' }}</div>
+            </td>
+            <td style="font-size:0.83rem;">
+              <div><strong>Surgeries:</strong> {{ rec.past_surgeries or '—' }}</div>
+              <div><strong>Admissions:</strong> {{ rec.hospital_admissions or '—' }}</div>
+            </td>
+            <td style="font-size:0.83rem;">
+              <div><strong>Meds:</strong> {{ rec.previous_medications or '—' }}</div>
+              <div><strong>Allergies:</strong> {{ rec.allergies or '—' }}</div>
+            </td>
+            <td style="font-size:0.83rem;">{{ rec.medical_observations or '—' }}</td>
+            <td style="font-size:0.82rem;color:var(--text-muted);">{{ rec.recorded_by_name or 'System' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="empty-state">No medical history records for your assigned residents.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="addCtHistoryModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Add Medical History Record</h3>
+      <button type="button" class="modal-close" onclick="closeModal('addCtHistoryModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" action="{{ url_for('caretaker.add_medical_history') }}">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Assigned Resident *</label>
+            <select name="resident_id" required>
+              {% for r in residents %}
+                <option value="{{ r.resident_id }}" {{ 'selected' if selected_resident_id|string == r.resident_id|string }}>
+                  {{ r.full_name }} (Room {{ r.room_number }})
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Record Date *</label>
+            <input type="date" name="record_date" value="{{ today }}" required>
+          </div>
+          <div class="form-group"><label>Previous Diseases</label><textarea name="previous_diseases" rows="2"></textarea></div>
+          <div class="form-group"><label>Past Surgeries</label><textarea name="past_surgeries" rows="2"></textarea></div>
+          <div class="form-group"><label>Previous Conditions</label><textarea name="previous_conditions" rows="2"></textarea></div>
+          <div class="form-group"><label>Previous Medications</label><textarea name="previous_medications" rows="2"></textarea></div>
+          <div class="form-group"><label>Allergies</label><input type="text" name="allergies"></div>
+          <div class="form-group"><label>Hospital Admissions</label><input type="text" name="hospital_admissions"></div>
+          <div class="form-group full"><label>Medical Observations</label><textarea name="medical_observations" rows="2"></textarea></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:0.6rem;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('addCtHistoryModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

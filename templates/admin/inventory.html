@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}Medical Inventory — CARE_MED{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Medical Inventory &amp; Expiry Tracking</h1>
+    <p class="page-subtitle">Track batch stock levels, consumption rates, 7-day stockout predictions, and expiry alerts.</p>
+  </div>
+  <button type="button" class="btn btn-primary" onclick="openModal('addInventoryModal')">+ Add Medicine to Inventory</button>
+</div>
+
+<div class="card">
+  <div class="card-body filter-bar">
+    <a href="{{ url_for('admin.inventory', filter='all') }}" class="btn btn-sm {{ 'btn-primary' if filter_type == 'all' else 'btn-outline' }}">All ({{ counts.all }})</a>
+    <a href="{{ url_for('admin.inventory', filter='low_stock') }}" class="btn btn-sm {{ 'btn-primary' if filter_type == 'low_stock' else 'btn-outline' }}">Low Stock ({{ counts.low_stock }})</a>
+    <a href="{{ url_for('admin.inventory', filter='stockout') }}" class="btn btn-sm {{ 'btn-primary' if filter_type == 'stockout' else 'btn-outline' }}">7-Day Stockout Risk ({{ counts.stockout }})</a>
+    <a href="{{ url_for('admin.inventory', filter='expiring') }}" class="btn btn-sm {{ 'btn-primary' if filter_type == 'expiring' else 'btn-outline' }}">Approaching Expiry ({{ counts.expiring }})</a>
+    <a href="{{ url_for('admin.inventory', filter='expired') }}" class="btn btn-sm {{ 'btn-danger' if filter_type == 'expired' else 'btn-outline' }}">Expired ({{ counts.expired }})</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Inv ID</th>
+          <th>Medicine &amp; Batch</th>
+          <th>Available Stock</th>
+          <th>Min Level</th>
+          <th>Purchase / Expiry</th>
+          <th>Daily Use &amp; Forecast</th>
+          <th>Alerts</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+          <tr class="{{ 'row-expired' if item.is_expired else ('row-warning' if item.is_low_stock or item.is_expiring_soon or item.is_stockout_warning else '') }}">
+            <td class="mono">{{ item.inventory_code }}</td>
+            <td>
+              <strong>{{ item.medicine_name }}</strong>
+              <div class="mono" style="font-size:0.78rem;color:var(--text-muted);">Batch: {{ item.batch_number }}</div>
+              {% if item.supplier_info %}<div style="font-size:0.76rem;color:var(--text-muted);">Supplier: {{ item.supplier_info }}</div>{% endif %}
+            </td>
+            <td><strong>{{ item.quantity }}</strong> {{ item.unit }}</td>
+            <td class="mono">{{ item.minimum_stock_level }}</td>
+            <td class="mono" style="font-size:0.8rem;">
+              <div>Bought: {{ item.purchase_date }}</div>
+              <div>Expires: <strong>{{ item.expiry_date }}</strong></div>
+            </td>
+            <td style="font-size:0.82rem;">
+              <div>{{ item.avg_daily_consumption }} {{ item.unit }}/day</div>
+              {% if item.days_until_stockout is not none %}
+                <div style="color:var(--text-muted);">~{{ item.days_until_stockout }}d left ({{ item.predicted_stockout_date }})</div>
+              {% else %}
+                <div style="color:var(--text-muted);">No consumption yet</div>
+              {% endif %}
+            </td>
+            <td>
+              <div style="display:flex;flex-direction:column;gap:0.25rem;">
+                {% if item.is_expired %}<span class="badge badge-red">EXPIRED</span>{% endif %}
+                {% if item.is_expiring_soon %}<span class="badge badge-amber">Expires in {{ item.days_to_expiry }}d</span>{% endif %}
+                {% if item.is_low_stock %}<span class="badge badge-amber">Low Stock</span>{% endif %}
+                {% if item.is_stockout_warning and not item.is_expired %}<span class="badge badge-red">Stockout &le;7d</span>{% endif %}
+                {% if not item.is_expired and not item.is_expiring_soon and not item.is_low_stock and not item.is_stockout_warning %}
+                  <span class="badge badge-green">Healthy</span>
+                {% endif %}
+              </div>
+            </td>
+            <td>
+              <button type="button" class="btn btn-sm btn-outline" onclick='openUpdateInv({{ item|tojson }})'>Update Stock</button>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="empty-state">No inventory batches match this filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span class="card-title">Recent Consumption &amp; Stock Transactions</span></div>
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Medicine (Batch)</th>
+          <th>Type</th>
+          <th>Change</th>
+          <th>Balance After</th>
+          <th>Notes</th>
+          <th>By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tx in transactions %}
+          <tr>
+            <td class="mono" style="font-size:0.8rem;">{{ tx.created_at.strftime('%Y-%m-%d %I:%M %p') if tx.created_at else '' }}</td>
+            <td>{{ tx.medicine_name }} <span class="mono" style="color:var(--text-muted);">({{ tx.batch_number }})</span></td>
+            <td><span class="badge {{ 'badge-green' if tx.transaction_type == 'RESTOCK' else 'badge-blue' }}">{{ tx.transaction_type }}</span></td>
+            <td class="mono">{{ tx.quantity_change }} {{ tx.unit }}</td>
+            <td class="mono">{{ tx.balance_after }} {{ tx.unit }}</td>
+            <td style="font-size:0.83rem;">{{ tx.notes }}</td>
+            <td style="font-size:0.82rem;color:var(--text-muted);">{{ tx.performed_by or 'System' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="empty-state">No inventory transactions yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Inventory Modal -->
+<div class="modal-backdrop" id="addInventoryModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Add Medicine Batch to Inventory</h3>
+      <button type="button" class="modal-close" onclick="closeModal('addInventoryModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" action="{{ url_for('admin.add_inventory') }}">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Catalog Medicine (Optional)</label>
+            <select name="medicine_id">
+              <option value="">-- Enter Medicine Name Below --</option>
+              {% for m in catalog %}
+                <option value="{{ m.medicine_id }}">{{ m.medicine_name }} ({{ m.unit }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Medicine Name (if not in catalog)</label>
+            <input type="text" name="medicine_name" placeholder="e.g. Amlodipine 5mg">
+          </div>
+          <div class="form-group">
+            <label>Quantity *</label>
+            <input type="number" step="0.5" min="0" name="quantity" required>
+          </div>
+          <div class="form-group">
+            <label>Unit *</label>
+            <input type="text" name="unit" value="tablets" required>
+          </div>
+          <div class="form-group">
+            <label>Batch Number *</label>
+            <input type="text" name="batch_number" required placeholder="e.g. B-2026-09">
+          </div>
+          <div class="form-group">
+            <label>Minimum Stock Level *</label>
+            <input type="number" step="0.5" min="0" name="minimum_stock_level" value="15" required>
+          </div>
+          <div class="form-group">
+            <label>Date of Purchase *</label>
+            <input type="date" name="purchase_date" value="{{ today }}" required>
+          </div>
+          <div class="form-group">
+            <label>Expiry Date *</label>
+            <input type="date" name="expiry_date" required>
+          </div>
+          <div class="form-group full">
+            <label>Supplier Information (Optional)</label>
+            <input type="text" name="supplier_info" placeholder="e.g. MedPlus Pharmacy Supply">
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:0.6rem;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('addInventoryModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Inventory Batch</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Update Inventory Modal -->
+<div class="modal-backdrop" id="updateInvModal">
+  <div class="modal-box" style="max-width:500px;">
+    <div class="modal-header">
+      <h3>Update Stock: <span id="ui_title"></span></h3>
+      <button type="button" class="modal-close" onclick="closeModal('updateInvModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" id="updateInvForm">
+        <div class="form-group">
+          <label>Transaction Type</label>
+          <select name="transaction_type">
+            <option value="RESTOCK">Restock (Add Quantity)</option>
+            <option value="CONSUME">Consume (Deduct Quantity)</option>
+            <option value="ADJUST">Set Exact Stock Quantity</option>
+            <option value="EXPIRED_DISPOSAL">Dispose Expired Stock</option>
+          </select>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Quantity Amount</label>
+            <input type="number" step="0.5" min="0" name="quantity_change" value="0" required>
+          </div>
+          <div class="form-group">
+            <label>Minimum Stock Level</label>
+            <input type="number" step="0.5" min="0" name="minimum_stock_level" id="ui_min" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Expiry Date</label>
+          <input type="date" name="expiry_date" id="ui_expiry" required>
+        </div>
+        <div class="form-group">
+          <label>Supplier Info</label>
+          <input type="text" name="supplier_info" id="ui_supplier">
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <input type="text" name="notes" placeholder="Reason for update">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:0.6rem;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('updateInvModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update Stock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function openUpdateInv(item) {
+  document.getElementById('updateInvForm').action = `/admin/inventory/${item.inventory_id}/update`;
+  document.getElementById('ui_title').textContent = `${item.medicine_name} (${item.batch_number})`;
+  document.getElementById('ui_min').value = item.minimum_stock_level;
+  document.getElementById('ui_expiry').value = String(item.expiry_date).slice(0, 10);
+  document.getElementById('ui_supplier').value = item.supplier_info || '';
+  openModal('updateInvModal');
+}
+</script>
+{% endblock %}

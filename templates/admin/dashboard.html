@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — CARE_MED{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Administrator Dashboard</h1>
+    <p class="page-subtitle">Real-time overview for {{ today.strftime('%B %d, %Y') }}</p>
+  </div>
+  <div class="filter-bar">
+    <a href="{{ url_for('admin.residents') }}" class="btn btn-primary">+ Manage Residents</a>
+    <a href="{{ url_for('admin.medicines') }}" class="btn btn-secondary">+ Schedule Medicine</a>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Total Residents</div>
+      <div class="stat-value">{{ stats.total_residents }}</div>
+    </div>
+    <div class="stat-icon" style="background:var(--blue-100);color:var(--blue-600);">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Total Caretakers</div>
+      <div class="stat-value">{{ stats.total_caretakers }}</div>
+    </div>
+    <div class="stat-icon" style="background:var(--bg-teal-soft);color:var(--teal-700);">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Total Medicines</div>
+      <div class="stat-value">{{ stats.total_medicines }}</div>
+    </div>
+    <div class="stat-icon" style="background:var(--green-100);color:var(--green-600);">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/></svg>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Today's Schedules</div>
+      <div class="stat-value">{{ stats.today_schedules_count }}</div>
+    </div>
+    <div class="stat-icon" style="background:var(--blue-100);color:var(--blue-600);">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Pending Tasks</div>
+      <div class="stat-value">{{ stats.pending_tasks_count }}</div>
+    </div>
+    <div class="stat-icon" style="background:var(--amber-100);color:var(--amber-600);">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Missed Records Today</div>
+      <div class="stat-value" style="color:{{ 'var(--red-600)' if stats.missed_records_count > 0 else 'var(--teal-900)' }};">{{ stats.missed_records_count }}</div>
+    </div>
+    <div class="stat-icon" style="background:var(--red-100);color:var(--red-600);">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Low Stock Medicines</div>
+      <div class="stat-value" style="color:{{ 'var(--amber-600)' if stats.low_stock_count > 0 else 'var(--teal-900)' }};">{{ stats.low_stock_count }}</div>
+    </div>
+    <div class="stat-icon" style="background:var(--amber-100);color:var(--amber-600);">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Approaching Expiry (7d)</div>
+      <div class="stat-value" style="color:{{ 'var(--red-600)' if (stats.expiring_soon_count + stats.expired_count) > 0 else 'var(--teal-900)' }};">{{ stats.expiring_soon_count }}</div>
+    </div>
+    <div class="stat-icon" style="background:var(--red-100);color:var(--red-600);">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/></svg>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Today's Medication Schedules</span>
+      <a href="{{ url_for('admin.medicines') }}" class="btn btn-sm btn-outline">View All</a>
+    </div>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Resident</th>
+            <th>Medicine</th>
+            <th>Caretaker</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in today_schedules %}
+            <tr>
+              <td class="mono">{{ s.scheduled_time|time12 }}</td>
+              <td><strong>{{ s.resident_name }}</strong> <span class="badge badge-blue">Rm {{ s.room_number }}</span></td>
+              <td>{{ s.medicine_name }} <span style="color:var(--text-muted);font-size:0.8rem;">({{ s.dosage }})</span></td>
+              <td>{{ s.caretaker_name or 'Unassigned' }}</td>
+              <td>
+                {% if s.status == 'Administered' %}
+                  <span class="badge badge-green">Administered</span>
+                {% elif s.status == 'Missed' %}
+                  <span class="badge badge-red">Missed</span>
+                {% else %}
+                  <span class="badge badge-amber">Pending</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="empty-state">No medication schedules due today.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Current Caretaker Shifts (Today)</span>
+      <a href="{{ url_for('admin.shifts') }}" class="btn btn-sm btn-outline">Manage Shifts</a>
+    </div>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Shift</th>
+            <th>Timing</th>
+            <th>Caretaker</th>
+            <th>Assigned Residents</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sh in current_shifts %}
+            <tr>
+              <td><span class="badge badge-teal">{{ sh.shift_type }}</span> {{ sh.shift_name }}</td>
+              <td class="mono" style="font-size:0.8rem;">{{ sh.start_time|time12 }} - {{ sh.end_time|time12 }}</td>
+              <td><strong>{{ sh.caretaker_name }}</strong></td>
+              <td style="font-size:0.82rem;color:var(--text-muted);">{{ sh.assigned_residents or 'None' }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4" class="empty-state">No caretaker shifts scheduled for today.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Recent Missed Medication Records</span>
+      <a href="{{ url_for('admin.medicines') }}" class="btn btn-sm btn-outline">Administration Log</a>
+    </div>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Resident</th>
+            <th>Medicine</th>
+            <th>Caretaker</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in missed_records %}
+            <tr>
+              <td class="mono">{{ m.scheduled_date }}</td>
+              <td class="mono">{{ m.scheduled_time|time12 }}</td>
+              <td>{{ m.resident_name }} (Rm {{ m.room_number }})</td>
+              <td>{{ m.medicine_name }} ({{ m.dosage }})</td>
+              <td>{{ m.caretaker_name or 'Unassigned' }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="empty-state">No missed medication records.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Inventory Stock &amp; Expiry Alerts</span>
+      <a href="{{ url_for('admin.inventory') }}" class="btn btn-sm btn-outline">Open Inventory</a>
+    </div>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Medicine</th>
+            <th>Batch</th>
+            <th>Stock</th>
+            <th>Expiry</th>
+            <th>Alert</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for inv in inventory_alerts %}
+            <tr class="{{ 'row-expired' if inv.expiry_date < today else 'row-warning' }}">
+              <td><strong>{{ inv.medicine_name }}</strong></td>
+              <td class="mono">{{ inv.batch_number }}</td>
+              <td>{{ inv.quantity }} {{ inv.unit }}</td>
+              <td class="mono">{{ inv.expiry_date }}</td>
+              <td>
+                {% if inv.expiry_date < today %}
+                  <span class="badge badge-red">Expired</span>
+                {% elif inv.quantity <= inv.minimum_stock_level %}
+                  <span class="badge badge-amber">Low Stock</span>
+                {% else %}
+                  <span class="badge badge-amber">Expiring Soon</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="empty-state">All inventory stock levels and expiry dates are healthy.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

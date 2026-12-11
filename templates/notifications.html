@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Notifications — CARE_MED{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Notification Center</h1>
+    <p class="page-subtitle">Medication reminders, missed dose alerts, inventory warnings, and shift updates.</p>
+  </div>
+  <div class="filter-bar">
+    <a href="{{ url_for('main.notifications_page', filter='all') }}" class="btn btn-sm {{ 'btn-primary' if filter_mode == 'all' else 'btn-outline' }}">All</a>
+    <a href="{{ url_for('main.notifications_page', filter='unread') }}" class="btn btn-sm {{ 'btn-primary' if filter_mode == 'unread' else 'btn-outline' }}">Unread Only</a>
+    <form method="POST" action="{{ url_for('main.mark_all_read') }}" style="display:inline;">
+      <button type="submit" class="btn btn-sm btn-secondary">Mark All Read</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Title &amp; Details</th>
+          <th>Date &amp; Time</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for n in notifications %}
+          <tr>
+            <td><span class="badge badge-blue">{{ n.notification_type.replace('_', ' ')|title }}</span></td>
+            <td>
+              <strong>{{ n.title }}</strong>
+              <div style="color:var(--text-muted);font-size:0.84rem;margin-top:0.2rem;">{{ n.message }}</div>
+            </td>
+            <td class="mono" style="font-size:0.8rem;white-space:nowrap;">{{ n.created_at.strftime('%Y-%m-%d %I:%M %p') if n.created_at else '' }}</td>
+            <td>
+              {% if n.is_read %}
+                <span class="badge badge-gray">Read</span>
+              {% else %}
+                <span class="badge badge-teal">Unread</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if not n.is_read %}
+                <form method="POST" action="{{ url_for('main.mark_single_notification_read', notification_id=n.notification_id) }}">
+                  <button type="submit" class="btn btn-sm btn-outline">Mark Read</button>
+                </form>
+              {% else %}
+                <span style="color:var(--text-muted);font-size:0.8rem;">—</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="empty-state">No notifications found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

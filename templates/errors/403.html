@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Access Denied — CARE_MED{% endblock %}
+{% block public_content %}
+<div class="auth-page">
+  <div class="auth-card" style="text-align:center;">
+    <span class="badge badge-red" style="margin-bottom:0.8rem;">403 Forbidden</span>
+    <h2>Access Restricted</h2>
+    <p style="color:var(--text-muted);margin:0.75rem 0 1.4rem;">{{ message }}</p>
+    <a href="{{ url_for('main.landing') }}" class="btn btn-primary">Return Home</a>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body empty-state">
+    <span class="badge badge-red" style="margin-bottom:0.6rem;">403 Forbidden</span>
+    <h2>Access Restricted</h2>
+    <p style="margin:0.6rem 0 1.2rem;">{{ message }}</p>
+    <a href="{{ url_for('caretaker.dashboard') if current_user and current_user.role == 'caretaker' else url_for('main.landing') }}" class="btn btn-primary">Go to My Dashboard</a>
+  </div>
+</div>
+{% endblock %}

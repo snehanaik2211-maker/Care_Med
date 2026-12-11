@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Caretaker Management — CARE_MED{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Caretaker Management</h1>
+    <p class="page-subtitle">Only administrators can register caretaker accounts, assign residents, and assign shifts.</p>
+  </div>
+  <button type="button" class="btn btn-primary" onclick="openModal('addCaretakerModal')">+ Create Caretaker Account</button>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Caretaker ID</th>
+          <th>Full Name</th>
+          <th>Email &amp; Phone</th>
+          <th>Assigned Shift(s)</th>
+          <th>Assigned Residents</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in caretakers %}
+          <tr>
+            <td class="mono">{{ c.caretaker_code }}</td>
+            <td>
+              <strong>{{ c.full_name }}</strong>
+              {% if c.qualification %}<div style="font-size:0.78rem;color:var(--text-muted);">{{ c.qualification }}</div>{% endif %}
+            </td>
+            <td style="font-size:0.84rem;">
+              <div>{{ c.email }}</div>
+              <div class="mono" style="color:var(--text-muted);">{{ c.phone }}</div>
+            </td>
+            <td style="font-size:0.83rem;">{{ c.upcoming_shifts or 'No upcoming shifts' }}</td>
+            <td style="font-size:0.83rem;">{{ c.assigned_residents or 'None assigned' }}</td>
+            <td>
+              <span class="badge {{ 'badge-green' if c.is_active else 'badge-gray' }}">
+                {{ 'Active' if c.is_active else 'Inactive' }}
+              </span>
+            </td>
+            <td>
+              <div style="display:flex;gap:0.4rem;">
+                <button type="button" class="btn btn-sm btn-outline" onclick='openEditCaretaker({{ c|tojson }})'>Edit</button>
+                <form method="POST" action="{{ url_for('admin.toggle_caretaker', caretaker_id=c.caretaker_id) }}">
+                  <button type="submit" class="btn btn-sm {{ 'btn-warning' if c.is_active else 'btn-success' }}">
+                    {{ 'Deactivate' if c.is_active else 'Activate' }}
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="empty-state">No caretaker accounts created yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Caretaker Modal -->
+<div class="modal-backdrop" id="addCaretakerModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Create Caretaker Account</h3>
+      <button type="button" class="modal-close" onclick="closeModal('addCaretakerModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" action="{{ url_for('admin.add_caretaker') }}">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Full Name *</label>
+            <input type="text" name="full_name" required>
+          </div>
+          <div class="form-group">
+            <label>Gmail / Email Address *</label>
+            <input type="email" name="email" required placeholder="caretaker@gmail.com">
+          </div>
+          <div class="form-group">
+            <label>Phone Number *</label>
+            <input type="text" name="phone" required placeholder="e.g. 9876543210">
+          </div>
+          <div class="form-group">
+            <label>Initial Password *</label>
+            <input type="password" name="password" minlength="6" required>
+          </div>
+          <div class="form-group">
+            <label>Qualification / Role Note</label>
+            <input type="text" name="qualification" placeholder="e.g. Registered Nurse">
+          </div>
+          <div class="form-group">
+            <label>Emergency Contact</label>
+            <input type="text" name="emergency_contact">
+          </div>
+          <div class="form-group">
+            <label>Initial Shift (Optional)</label>
+            <select name="shift_id">
+              <option value="">-- Assign Later --</option>
+              {% for s in shifts %}
+                <option value="{{ s.shift_id }}">{{ s.shift_name }} ({{ s.shift_type }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Shift Date</label>
+            <input type="date" name="shift_date" value="{{ today }}">
+          </div>
+          <div class="form-group full">
+            <label>Assign Residents (Hold Ctrl/Cmd to select multiple)</label>
+            <select name="resident_ids" multiple size="4">
+              {% for r in residents %}
+                <option value="{{ r.resident_id }}">{{ r.full_name }} — Room {{ r.room_number }} ({{ r.resident_code }})</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:0.6rem;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('addCaretakerModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Caretaker</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Caretaker Modal -->
+<div class="modal-backdrop" id="editCaretakerModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Edit Caretaker Details</h3>
+      <button type="button" class="modal-close" onclick="closeModal('editCaretakerModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" id="editCaretakerForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Full Name *</label>
+            <input type="text" name="full_name" id="ec_name" required>
+          </div>
+          <div class="form-group">
+            <label>Email *</label>
+            <input type="email" name="email" id="ec_email" required>
+          </div>
+          <div class="form-group">
+            <label>Phone *</label>
+            <input type="text" name="phone" id="ec_phone" required>
+          </div>
+          <div class="form-group">
+            <label>Reset Password (leave blank to keep)</label>
+            <input type="password" name="password" minlength="6">
+          </div>
+          <div class="form-group">
+            <label>Qualification</label>
+            <input type="text" name="qualification" id="ec_qual">
+          </div>
+          <div class="form-group">
+            <label>Emergency Contact</label>
+            <input type="text" name="emergency_contact" id="ec_emerg">
+          </div>
+          <div class="form-group full">
+            <label>Assigned Residents (Hold Ctrl/Cmd for multiple)</label>
+            <select name="resident_ids" id="ec_residents" multiple size="5">
+              {% for r in residents %}
+                <option value="{{ r.resident_id }}">{{ r.full_name }} — Room {{ r.room_number }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:0.6rem;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('editCaretakerModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function openEditCaretaker(c) {
+  document.getElementById('editCaretakerForm').action = `/admin/caretakers/${c.caretaker_id}/edit`;
+  document.getElementById('ec_name').value = c.full_name || '';
+  document.getElementById('ec_email').value = c.email || '';
+  document.getElementById('ec_phone').value = c.phone || '';
+  document.getElementById('ec_qual').value = c.qualification || '';
+  document.getElementById('ec_emerg').value = c.emergency_contact || '';
+  const assigned = (c.assigned_resident_ids || '').split(',').filter(Boolean);
+  const sel = document.getElementById('ec_residents');
+  Array.from(sel.options).forEach(opt => {
+    opt.selected = assigned.includes(opt.value);
+  });
+  openModal('editCaretakerModal');
+}
+</script>
+{% endblock %}

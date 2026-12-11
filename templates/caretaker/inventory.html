@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Inventory Alerts — CARE_MED{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Relevant Medicine Inventory &amp; Alerts</h1>
+    <p class="page-subtitle">Stock levels, 7-day stockout predictions, and expiry status for medicines used by your assigned residents.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Inv ID</th>
+          <th>Medicine &amp; Batch</th>
+          <th>Available Stock</th>
+          <th>Minimum Stock</th>
+          <th>Expiry Date</th>
+          <th>Stockout Forecast</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+          <tr class="{{ 'row-expired' if item.is_expired else ('row-warning' if item.is_low_stock or item.is_expiring_soon or item.is_stockout_warning else '') }}">
+            <td class="mono">{{ item.inventory_code }}</td>
+            <td>
+              <strong>{{ item.medicine_name }}</strong>
+              <div class="mono" style="font-size:0.78rem;color:var(--text-muted);">Batch: {{ item.batch_number }}</div>
+            </td>
+            <td><strong>{{ item.quantity }}</strong> {{ item.unit }}</td>
+            <td class="mono">{{ item.minimum_stock_level }}</td>
+            <td class="mono">{{ item.expiry_date }}</td>
+            <td style="font-size:0.83rem;">
+              {% if item.days_until_stockout is not none %}
+                ~{{ item.days_until_stockout }} day(s) ({{ item.predicted_stockout_date }})
+              {% else %}
+                —
+              {% endif %}
+            </td>
+            <td>
+              {% if item.is_expired %}<span class="badge badge-red">EXPIRED</span>{% endif %}
+              {% if item.is_expiring_soon %}<span class="badge badge-amber">Expiring in {{ item.days_to_expiry }}d</span>{% endif %}
+              {% if item.is_low_stock %}<span class="badge badge-amber">Low Stock</span>{% endif %}
+              {% if item.is_stockout_warning and not item.is_expired %}<span class="badge badge-red">Stockout &le;7d</span>{% endif %}
+              {% if not item.is_expired and not item.is_expiring_soon and not item.is_low_stock and not item.is_stockout_warning %}
+                <span class="badge badge-green">Available</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="empty-state">No inventory records linked to your assigned residents' medicines yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

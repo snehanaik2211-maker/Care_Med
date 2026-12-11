@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Caretaker Dashboard — CARE_MED{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Caretaker Dashboard</h1>
+    <p class="page-subtitle">Your assigned residents, shifts, and today's medication tasks ({{ today.strftime('%B %d, %Y') }}).</p>
+  </div>
+  <a href="{{ url_for('caretaker.administration') }}" class="btn btn-primary">Confirm Medications</a>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Assigned Residents</div>
+      <div class="stat-value">{{ assigned_residents|length }}</div>
+    </div>
+    <div class="stat-icon" style="background:var(--blue-100);color:var(--blue-600);">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Completed Today</div>
+      <div class="stat-value" style="color:var(--green-600);">{{ completed_count }}</div>
+    </div>
+    <div class="stat-icon" style="background:var(--green-100);color:var(--green-600);">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Pending Tasks</div>
+      <div class="stat-value" style="color:var(--amber-600);">{{ pending_count }}</div>
+    </div>
+    <div class="stat-icon" style="background:var(--amber-100);color:var(--amber-600);">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Missed Tasks</div>
+      <div class="stat-value" style="color:{{ 'var(--red-600)' if missed_count > 0 else 'var(--teal-900)' }};">{{ missed_count }}</div>
+    </div>
+    <div class="stat-icon" style="background:var(--red-100);color:var(--red-600);">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Low Stock Alerts</div>
+      <div class="stat-value">{{ low_stock_alerts|length }}</div>
+    </div>
+    <div class="stat-icon" style="background:var(--amber-100);color:var(--amber-600);">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Expiry Alerts</div>
+      <div class="stat-value">{{ expiry_alerts|length }}</div>
+    </div>
+    <div class="stat-icon" style="background:var(--red-100);color:var(--red-600);">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/></svg>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Current Shift &amp; Assigned Rooms</span>
+      <a href="{{ url_for('caretaker.shifts') }}" class="btn btn-sm btn-outline">My Shifts</a>
+    </div>
+    <div class="card-body">
+      <div style="margin-bottom:1rem;">
+        <div style="font-size:0.8rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;margin-bottom:0.4rem;">Assigned Room Numbers</div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">
+          {% for rm in rooms %}
+            <span class="badge badge-blue mono">Room {{ rm }}</span>
+          {% else %}
+            <span style="color:var(--text-muted);font-size:0.88rem;">No rooms assigned yet.</span>
+          {% endfor %}
+        </div>
+      </div>
+      <div>
+        <div style="font-size:0.8rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;margin-bottom:0.4rem;">Today's Shift(s)</div>
+        {% for sh in current_shifts %}
+          <div class="preview-item" style="margin-top:0.4rem;">
+            <div>
+              <strong>{{ sh.shift_name }}</strong> <span class="badge badge-teal">{{ sh.shift_type }}</span>
+              {% if sh.notes %}<div style="font-size:0.78rem;color:var(--text-muted);">{{ sh.notes }}</div>{% endif %}
+            </div>
+            <span class="mono" style="font-size:0.84rem;">{{ sh.start_time|time12 }} - {{ sh.end_time|time12 }}</span>
+          </div>
+        {% else %}
+          <p style="color:var(--text-muted);font-size:0.88rem;">No shift assigned for today.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Upcoming Medicine Reminders</span>
+      <a href="{{ url_for('caretaker.administration') }}" class="btn btn-sm btn-outline">Open Log</a>
+    </div>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Resident (Room)</th>
+            <th>Medicine &amp; Dosage</th>
+            <th>Confirm</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in upcoming_reminders %}
+            <tr>
+              <td class="mono">{{ m.scheduled_time|time12 }}</td>
+              <td><strong>{{ m.resident_name }}</strong> <span class="badge badge-blue">Rm {{ m.room_number }}</span></td>
+              <td>{{ m.medicine_name }} ({{ m.dosage }})</td>
+              <td>
+                <form method="POST" action="{{ url_for('caretaker.update_administration_status', admin_id=m.admin_id) }}">
+                  <input type="hidden" name="status" value="Administered">
+                  <button type="submit" class="btn btn-sm btn-success">Mark Administered</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4" class="empty-state">No pending reminders remaining today.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Today's Medication Schedules</span>
+    <a href="{{ url_for('caretaker.schedules') }}" class="btn btn-sm btn-outline">All Schedules</a>
+  </div>
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Resident</th>
+          <th>Medicine</th>
+          <th>Dosage</th>
+          <th>Instructions</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in today_meds %}
+          <tr>
+            <td class="mono">{{ m.scheduled_time|time12 }}</td>
+            <td><strong>{{ m.resident_name }}</strong> (Rm {{ m.room_number }})</td>
+            <td>{{ m.medicine_name }}</td>
+            <td>{{ m.dosage }}</td>
+            <td style="font-size:0.82rem;color:var(--text-muted);">{{ m.special_instructions or '—' }}</td>
+            <td>
+              <span class="badge {{ 'badge-green' if m.status == 'Administered' else ('badge-red' if m.status == 'Missed' else 'badge-amber') }}">
+                {{ m.status }}
+              </span>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="empty-state">No medication schedules for your assigned residents today.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

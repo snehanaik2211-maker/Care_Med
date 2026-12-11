@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}CARE_MED — Old Age Home Medication Management{% endblock %}
+{% block public_content %}
+<nav class="landing-nav">
+  <div class="landing-container landing-nav-inner">
+    <a href="{{ url_for('main.landing') }}" class="brand-lockup">
+      <span class="brand-mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+      </span>
+      <span>CARE_MED</span>
+    </a>
+    <div style="display:flex;gap:0.75rem;align-items:center;">
+      <a href="{{ url_for('main.login', role='caretaker') }}" class="btn btn-outline">Caretaker Login</a>
+      <a href="{{ url_for('main.login', role='admin') }}" class="btn btn-primary">Administrator Login</a>
+    </div>
+  </div>
+</nav>
+
+<section class="hero-section">
+  <div class="landing-container hero-grid">
+    <div>
+      <div class="hero-pill">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Compassionate Elderly Medication Safety
+      </div>
+      <h1 class="hero-title">Precision Care &amp; <span>Medication Management</span> for Old Age Homes</h1>
+      <p class="hero-subtitle">
+        CARE_MED unites resident profiles, automated medication reminders, caretaker shift scheduling, longitudinal medical history, and smart inventory expiry tracking in one calm, reliable clinical workspace.
+      </p>
+      <div class="hero-actions">
+        <a href="{{ url_for('main.login', role='admin') }}" class="btn btn-primary">Administrator Portal</a>
+        <a href="{{ url_for('main.login', role='caretaker') }}" class="btn btn-secondary">Caretaker Portal</a>
+      </div>
+    </div>
+
+    <div class="hero-preview-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.6rem;">
+        <strong style="color:var(--teal-900);font-size:1rem;">Live Clinical Overview</strong>
+        <span class="badge badge-green">MySQL Backed</span>
+      </div>
+      <div class="preview-item">
+        <div>
+          <div style="font-weight:600;font-size:0.9rem;">Automated Dose Reminders</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">10–15 min advance pop-up &amp; chime alerts</div>
+        </div>
+        <span class="badge badge-blue">APScheduler</span>
+      </div>
+      <div class="preview-item">
+        <div>
+          <div style="font-weight:600;font-size:0.9rem;">Inventory &amp; 7-Day Predictions</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Low-stock, stockout &amp; expiry warnings</div>
+        </div>
+        <span class="badge badge-teal">Smart Alerts</span>
+      </div>
+      <div class="preview-item">
+        <div>
+          <div style="font-weight:600;font-size:0.9rem;">Role-Based Access Control</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Dedicated Administrator &amp; Caretaker views</div>
+        </div>
+        <span class="badge badge-green">Secure</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features-section">
+  <div class="landing-container">
+    <div class="section-header">
+      <h2>Everything Needed for Safe Daily Care</h2>
+      <p>Built specifically for residential elderly care teams with clear workflows and real-time MySQL persistence.</p>
+    </div>
+
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon" style="background:var(--blue-100);color:var(--blue-600);">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        </div>
+        <h3>Resident &amp; History Tracking</h3>
+        <p>Manage rooms, allergies, chronic conditions, and append-only longitudinal medical history records.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon" style="background:var(--bg-teal-soft);color:var(--teal-700);">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </div>
+        <h3>Real-Time Dose Reminders</h3>
+        <p>Background scheduling detects upcoming, due, and missed doses while requiring manual caretaker confirmation.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon" style="background:var(--green-100);color:var(--green-600);">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        </div>
+        <h3>Inventory &amp; Expiry Control</h3>
+        <p>Track batch numbers, automatic stock deduction, 7-day stockout forecasting, and expiry alerts.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

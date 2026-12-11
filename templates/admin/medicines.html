@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+{% block title %}Medicine & Schedule Management — CARE_MED{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Medicines &amp; Medication Schedules</h1>
+    <p class="page-subtitle">Assign medicines, dosages, times, and caretakers to residents and monitor administration status.</p>
+  </div>
+  <button type="button" class="btn btn-primary" onclick="openModal('addMedModal')">+ Add Medicine Schedule</button>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">All Scheduled Medicines</span>
+  </div>
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Med ID</th>
+          <th>Medicine</th>
+          <th>Resident</th>
+          <th>Dosage &amp; Frequency</th>
+          <th>Time</th>
+          <th>Dates</th>
+          <th>Caretaker</th>
+          <th>Today's Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in schedules %}
+          <tr>
+            <td class="mono">{{ s.medicine_code }}</td>
+            <td>
+              <strong>{{ s.medicine_name }}</strong>
+              {% if s.special_instructions %}<div style="font-size:0.78rem;color:var(--text-muted);">{{ s.special_instructions }}</div>{% endif %}
+            </td>
+            <td><strong>{{ s.resident_name }}</strong> <span class="badge badge-blue">Rm {{ s.room_number }}</span></td>
+            <td>{{ s.dosage }} &middot; <span style="color:var(--text-muted);">{{ s.frequency }}</span></td>
+            <td class="mono">{{ s.scheduled_time|time12 }}</td>
+            <td class="mono" style="font-size:0.78rem;">{{ s.start_date }} &rarr; {{ s.end_date or 'Ongoing' }}</td>
+            <td>{{ s.caretaker_name or 'Resident Default' }}</td>
+            <td>
+              {% if s.today_status == 'Administered' %}
+                <span class="badge badge-green">Administered</span>
+              {% elif s.today_status == 'Missed' %}
+                <span class="badge badge-red">Missed</span>
+              {% elif s.today_status == 'Pending' %}
+                <span class="badge badge-amber">Pending</span>
+              {% else %}
+                <span class="badge badge-gray">{{ 'Active' if s.is_active else 'Paused' }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <div style="display:flex;gap:0.4rem;">
+                <button type="button" class="btn btn-sm btn-outline" onclick='openEditSchedule({{ s|tojson }})'>Edit</button>
+                <form method="POST" action="{{ url_for('admin.delete_medicine_schedule', schedule_id=s.schedule_id) }}" onsubmit="return confirm('Delete this medication schedule?');">
+                  <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="9" class="empty-state">No medication schedules configured yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Medication Administration Status History</span>
+  </div>
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Scheduled</th>
+          <th>Resident</th>
+          <th>Medicine (Dosage)</th>
+          <th>Status</th>
+          <th>Actual Time</th>
+          <th>Administered By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in admin_logs %}
+          <tr>
+            <td class="mono">{{ log.scheduled_date }}</td>
+            <td class="mono">{{ log.scheduled_time|time12 }}</td>
+            <td>{{ log.resident_name }} (Rm {{ log.room_number }})</td>
+            <td>{{ log.medicine_name }} ({{ log.dosage }})</td>
+            <td>
+              <span class="badge {{ 'badge-green' if log.status == 'Administered' else ('badge-red' if log.status == 'Missed' else 'badge-amber') }}">
+                {{ log.status }}
+              </span>
+            </td>
+            <td class="mono" style="font-size:0.8rem;">{{ log.administered_at.strftime('%Y-%m-%d %I:%M %p') if log.administered_at else '—' }}</td>
+            <td>{{ log.administered_by_name or log.assigned_caretaker or '—' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="empty-state">No administration logs recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Medicine Schedule Modal -->
+<div class="modal-backdrop" id="addMedModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Add Medicine Schedule</h3>
+      <button type="button" class="modal-close" onclick="closeModal('addMedModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" action="{{ url_for('admin.add_medicine_schedule') }}">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Resident *</label>
+            <select name="resident_id" required>
+              <option value="">-- Select Resident --</option>
+              {% for r in residents %}
+                <option value="{{ r.resident_id }}">{{ r.full_name }} (Room {{ r.room_number }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Existing Medicine (or type new below)</label>
+            <select name="medicine_id">
+              <option value="">-- New Medicine --</option>
+              {% for m in catalog %}
+                <option value="{{ m.medicine_id }}">{{ m.medicine_name }} ({{ m.unit }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>New Medicine Name (if not listed)</label>
+            <input type="text" name="medicine_name" placeholder="e.g. Metformin 500mg">
+          </div>
+          <div class="form-group">
+            <label>Unit</label>
+            <input type="text" name="unit" value="tablets" placeholder="tablets, ml, capsules">
+          </div>
+          <div class="form-group">
+            <label>Dosage Label *</label>
+            <input type="text" name="dosage" required placeholder="e.g. 1 tablet or 5 ml">
+          </div>
+          <div class="form-group">
+            <label>Numeric Units per Dose (for inventory)</label>
+            <input type="number" step="0.5" min="0.5" name="dosage_units" value="1">
+          </div>
+          <div class="form-group">
+            <label>Frequency *</label>
+            <input type="text" name="frequency" required placeholder="e.g. Once Daily, Twice Daily">
+          </div>
+          <div class="form-group">
+            <label>Scheduled Time *</label>
+            <input type="time" name="scheduled_time" required>
+          </div>
+          <div class="form-group">
+            <label>Start Date *</label>
+            <input type="date" name="start_date" value="{{ today }}" required>
+          </div>
+          <div class="form-group">
+            <label>End Date (Optional)</label>
+            <input type="date" name="end_date">
+          </div>
+          <div class="form-group full">
+            <label>Assigned Caretaker (Optional)</label>
+            <select name="caretaker_id">
+              <option value="">-- Use Resident's Assigned Caretaker --</option>
+              {% for c in caretakers %}
+                <option value="{{ c.caretaker_id }}">{{ c.full_name }} ({{ c.caretaker_code }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>Special Instructions</label>
+            <textarea name="special_instructions" rows="2" placeholder="e.g. Take after breakfast with warm water"></textarea>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:0.6rem;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('addMedModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Schedule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Schedule Modal -->
+<div class="modal-backdrop" id="editScheduleModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Edit Medication Schedule</h3>
+      <button type="button" class="modal-close" onclick="closeModal('editScheduleModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" id="editScheduleForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Resident *</label>
+            <select name="resident_id" id="es_resident" required>
+              {% for r in residents %}
+                <option value="{{ r.resident_id }}">{{ r.full_name }} (Rm {{ r.room_number }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Medicine *</label>
+            <select name="medicine_id" id="es_medicine" required>
+              {% for m in catalog %}
+                <option value="{{ m.medicine_id }}">{{ m.medicine_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Dosage *</label>
+            <input type="text" name="dosage" id="es_dosage" required>
+          </div>
+          <div class="form-group">
+            <label>Numeric Units per Dose</label>
+            <input type="number" step="0.5" min="0.5" name="dosage_units" id="es_units">
+          </div>
+          <div class="form-group">
+            <label>Frequency *</label>
+            <input type="text" name="frequency" id="es_freq" required>
+          </div>
+          <div class="form-group">
+            <label>Scheduled Time *</label>
+            <input type="time" name="scheduled_time" id="es_time" required>
+          </div>
+          <div class="form-group">
+            <label>Start Date *</label>
+            <input type="date" name="start_date" id="es_start" required>
+          </div>
+          <div class="form-group">
+            <label>End Date</label>
+            <input type="date" name="end_date" id="es_end">
+          </div>
+          <div class="form-group">
+            <label>Assigned Caretaker</label>
+            <select name="caretaker_id" id="es_caretaker">
+              <option value="">-- Resident Default --</option>
+              {% for c in caretakers %}
+                <option value="{{ c.caretaker_id }}">{{ c.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select name="is_active" id="es_active">
+              <option value="1">Active</option>
+              <option value="0">Paused / Inactive</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>Special Instructions</label>
+            <textarea name="special_instructions" id="es_inst" rows="2"></textarea>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:0.6rem;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('editScheduleModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update Schedule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function formatTimeValue(val) {
+  if (!val) return '';
+  const str = String(val);
+  if (str.includes(':')) return str.slice(0, 5).padStart(5, '0');
+  return '';
+}
+function openEditSchedule(s) {
+  document.getElementById('editScheduleForm').action = `/admin/medicines/${s.schedule_id}/edit`;
+  document.getElementById('es_resident').value = s.resident_id;
+  document.getElementById('es_medicine').value = s.medicine_id;
+  document.getElementById('es_dosage').value = s.dosage || '';
+  document.getElementById('es_units').value = s.dosage_units || 1;
+  document.getElementById('es_freq').value = s.frequency || '';
+  document.getElementById('es_time').value = formatTimeValue(s.scheduled_time);
+  document.getElementById('es_start').value = (s.start_date || '').slice(0, 10);
+  document.getElementById('es_end').value = s.end_date ? String(s.end_date).slice(0, 10) : '';
+  document.getElementById('es_caretaker').value = s.caretaker_id || '';
+  document.getElementById('es_active').value = s.is_active ? '1' : '0';
+  document.getElementById('es_inst').value = s.special_instructions || '';
+  openModal('editScheduleModal');
+}
+</script>
+{% endblock %}
