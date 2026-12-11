@@ -39,7 +39,7 @@ def get_current_user():
     user = fetch_one(
         """
         SELECT u.user_id, u.full_name, u.email, u.phone, u.role, u.is_active,
-               u.advance_reminder_minutes, u.sound_enabled,
+               u.advance_reminder_minutes, u.sound_enabled, u.popups_enabled,
                c.caretaker_id, c.caretaker_code
         FROM users u
         LEFT JOIN caretakers c ON c.user_id = u.user_id

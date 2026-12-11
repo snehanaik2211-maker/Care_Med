@@ -115,8 +115,8 @@
         </div>
 
         <div class="topbar-right">
-          <button type="button" class="btn btn-sm btn-outline" id="enablePopupBtn" title="Enable browser pop-up alerts">
-            Enable Popups
+          <button type="button" class="btn btn-sm {{ 'btn-success' if current_user.popups_enabled|default(1) else 'btn-outline' }}" id="enablePopupBtn" data-popups-enabled="{{ 1 if current_user.popups_enabled|default(1) else 0 }}" title="Toggle pop-up alerts">
+            {{ 'Popups On' if current_user.popups_enabled|default(1) else 'Popups Off' }}
           </button>
           <button type="button" class="btn btn-sm btn-outline" onclick="openModal('reminderPrefsModal')">
             Alert Settings
@@ -178,6 +178,10 @@
         <div class="form-group" style="flex-direction:row;align-items:center;gap:0.6rem;">
           <input type="checkbox" id="prefSoundEnabled" style="width:auto;" {{ 'checked' if current_user.sound_enabled }}>
           <label for="prefSoundEnabled" style="margin:0;">Play notification chime on new alerts</label>
+        </div>
+        <div class="form-group" style="flex-direction:row;align-items:center;gap:0.6rem;">
+          <input type="checkbox" id="prefPopupsEnabled" style="width:auto;" {{ 'checked' if current_user.popups_enabled|default(1) }}>
+          <label for="prefPopupsEnabled" style="margin:0;">Show pop-up alerts (desktop &amp; in-page toasts)</label>
         </div>
         <div style="display:flex;gap:0.6rem;justify-content:flex-end;margin-top:1.2rem;">
           <button type="button" class="btn btn-outline" onclick="playCareMedChime()">Test Sound</button>

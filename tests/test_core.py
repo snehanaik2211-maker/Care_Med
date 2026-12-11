@@ -62,6 +62,7 @@ def test_rbac_prevents_caretaker_accessing_admin(client, monkeypatch):
         "is_active": 1,
         "advance_reminder_minutes": 15,
         "sound_enabled": 1,
+        "popups_enabled": 1,
         "caretaker_id": 10,
         "caretaker_code": "CT-0001",
     }
@@ -300,6 +301,7 @@ def test_notification_poll_api_and_preferences(client, monkeypatch):
         "is_active": 1,
         "advance_reminder_minutes": 15,
         "sound_enabled": 1,
+        "popups_enabled": 1,
         "caretaker_id": 10,
         "caretaker_code": "CT-0001",
     }
@@ -330,12 +332,24 @@ def test_notification_poll_api_and_preferences(client, monkeypatch):
     assert poll_res.status_code == 200
     data = poll_res.get_json()
     assert data["unread_count"] == 2
+    assert data["popups_enabled"] is True
     assert len(data["recent"]) == 1
 
-    pref_res = client.post("/api/preferences", json={"advance_reminder_minutes": 10, "sound_enabled": False})
+    pref_res = client.post(
+        "/api/preferences",
+        json={"advance_reminder_minutes": 10, "sound_enabled": False, "popups_enabled": False},
+    )
     assert pref_res.status_code == 200
     assert pref_res.get_json()["advance_reminder_minutes"] == 10
     assert pref_res.get_json()["sound_enabled"] is False
+    assert pref_res.get_json()["popups_enabled"] is False
+
+    # When popups_enabled is False, /api/notifications/poll must suppress popups
+    user["popups_enabled"] = 0
+    poll_off = client.get("/api/notifications/poll")
+    assert poll_off.status_code == 200
+    assert poll_off.get_json()["popups_enabled"] is False
+    assert poll_off.get_json()["popups"] == []
 
 
 def test_admin_and_caretaker_templates_render_with_mysql_types(client, monkeypatch):

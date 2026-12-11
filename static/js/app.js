@@ -76,23 +76,62 @@
     });
   }
 
-  if (enablePopupBtn && 'Notification' in window) {
-    const syncBtnLabel = () => {
-      if (Notification.permission === 'granted') {
-        enablePopupBtn.textContent = 'Popups Active';
-        enablePopupBtn.classList.remove('btn-outline');
-        enablePopupBtn.classList.add('btn-success');
-      }
-    };
-    syncBtnLabel();
+  let popupsEnabled = enablePopupBtn
+    ? enablePopupBtn.getAttribute('data-popups-enabled') !== '0'
+    : true;
+
+  function syncPopupUI() {
+    const prefCheck = document.getElementById('prefPopupsEnabled');
+    if (prefCheck) prefCheck.checked = popupsEnabled;
+    if (!enablePopupBtn) return;
+
+    enablePopupBtn.classList.remove('btn-success', 'btn-outline');
+    if (!popupsEnabled) {
+      enablePopupBtn.textContent = 'Popups Off';
+      enablePopupBtn.classList.add('btn-outline');
+      enablePopupBtn.title = 'Pop-up alerts are disabled. Click to enable.';
+    } else if ('Notification' in window && Notification.permission === 'default') {
+      enablePopupBtn.textContent = 'Enable Popups';
+      enablePopupBtn.classList.add('btn-outline');
+      enablePopupBtn.title = 'Click to enable browser pop-up alerts (or click again later to disable).';
+    } else {
+      enablePopupBtn.textContent = 'Popups On';
+      enablePopupBtn.classList.add('btn-success');
+      enablePopupBtn.title = 'Pop-up alerts are active. Click to disable.';
+    }
+  }
+
+  if (enablePopupBtn) {
+    syncPopupUI();
     enablePopupBtn.addEventListener('click', async () => {
-      const perm = await Notification.requestPermission();
-      syncBtnLabel();
-      if (perm === 'granted') {
-        new Notification('CARE_MED Alerts Enabled', {
-          body: 'You will now receive browser pop-up alerts for medication schedules and inventory.',
-        });
+      if (!popupsEnabled) {
+        popupsEnabled = true;
+        if ('Notification' in window && Notification.permission === 'default') {
+          const perm = await Notification.requestPermission();
+          if (perm === 'granted') {
+            new Notification('CARE_MED Alerts Enabled', {
+              body: 'You will now receive pop-up alerts for medication schedules and inventory.',
+            });
+          }
+        }
+      } else if ('Notification' in window && Notification.permission === 'default') {
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          new Notification('CARE_MED Alerts Enabled', {
+            body: 'You will now receive pop-up alerts for medication schedules and inventory.',
+          });
+        }
+      } else {
+        popupsEnabled = false;
       }
+
+      await fetch('/api/preferences', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ popups_enabled: popupsEnabled }),
+      });
+      syncPopupUI();
     });
   }
 
@@ -151,7 +190,12 @@
         listEl.innerHTML = '<div class="empty-state" style="padding:1.5rem;">No notifications yet.</div>';
       }
 
-      if (data.popups && data.popups.length > 0) {
+      if (typeof data.popups_enabled === 'boolean') {
+        popupsEnabled = data.popups_enabled;
+        syncPopupUI();
+      }
+
+      if (popupsEnabled && data.popups && data.popups.length > 0) {
         if (data.sound_enabled) {
           window.playCareMedChime();
         }
@@ -180,7 +224,11 @@
   window.saveReminderPreferences = async function () {
     const advEl = document.getElementById('prefAdvanceMinutes');
     const soundEl = document.getElementById('prefSoundEnabled');
+    const popupsEl = document.getElementById('prefPopupsEnabled');
     if (!advEl || !soundEl) return;
+    if (popupsEl) {
+      popupsEnabled = popupsEl.checked;
+    }
     await fetch('/api/preferences', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -188,8 +236,10 @@
       body: JSON.stringify({
         advance_reminder_minutes: parseInt(advEl.value, 10),
         sound_enabled: soundEl.checked,
+        popups_enabled: popupsEnabled,
       }),
     });
+    syncPopupUI();
   };
 
   if (badge && listEl) {

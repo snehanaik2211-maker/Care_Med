@@ -31,9 +31,10 @@ def poll_notifications():
     if os.environ.get("VERCEL") == "1":
         run_all_checks()
     user = get_current_user()
+    popups_enabled = bool(user.get("popups_enabled", 1))
     unread_count = get_unread_count(user["user_id"])
     recent = get_user_notifications(user["user_id"], limit=8)
-    popups = get_and_mark_unshown_popups(user["user_id"])
+    popups = get_and_mark_unshown_popups(user["user_id"]) if popups_enabled else []
 
     def _serialize(row):
         return {
@@ -51,6 +52,7 @@ def poll_notifications():
             "recent": [_serialize(r) for r in recent],
             "popups": [_serialize(p) for p in popups],
             "sound_enabled": bool(user.get("sound_enabled", 1)),
+            "popups_enabled": popups_enabled,
             "advance_reminder_minutes": int(user.get("advance_reminder_minutes", 15)),
         }
     )
@@ -79,6 +81,7 @@ def update_preferences():
     data = request.get_json(silent=True) or {}
     adv = data.get("advance_reminder_minutes", user["advance_reminder_minutes"])
     sound = data.get("sound_enabled", user["sound_enabled"])
+    popups = data.get("popups_enabled", user.get("popups_enabled", 1))
 
     try:
         adv = int(adv)
@@ -88,11 +91,19 @@ def update_preferences():
         adv = 15
 
     sound_val = 1 if bool(sound) else 0
+    popups_val = 1 if bool(popups) else 0
     execute_query(
-        "UPDATE users SET advance_reminder_minutes = %s, sound_enabled = %s WHERE user_id = %s",
-        (adv, sound_val, user["user_id"]),
+        "UPDATE users SET advance_reminder_minutes = %s, sound_enabled = %s, popups_enabled = %s WHERE user_id = %s",
+        (adv, sound_val, popups_val, user["user_id"]),
     )
-    return jsonify({"ok": True, "advance_reminder_minutes": adv, "sound_enabled": bool(sound_val)})
+    return jsonify(
+        {
+            "ok": True,
+            "advance_reminder_minutes": adv,
+            "sound_enabled": bool(sound_val),
+            "popups_enabled": bool(popups_val),
+        }
+    )
 
 
 @api_bp.route("/residents/search")

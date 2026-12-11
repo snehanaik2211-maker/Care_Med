@@ -380,6 +380,16 @@ def initialize_database(
     print(f"[OK] Database '{Config.MYSQL_DATABASE}' and all 13 tables initialized.")
 
     cursor.execute(f"USE `{Config.MYSQL_DATABASE}`")
+    cursor.execute(
+        """
+        SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = %s AND TABLE_NAME = 'users' AND COLUMN_NAME = 'popups_enabled'
+        """,
+        (Config.MYSQL_DATABASE,),
+    )
+    if cursor.fetchone()[0] == 0:
+        cursor.execute("ALTER TABLE users ADD COLUMN popups_enabled TINYINT(1) NOT NULL DEFAULT 1 AFTER sound_enabled")
+        conn.commit()
     cursor.execute("SELECT COUNT(*) FROM users WHERE role = 'admin'")
     admin_count = cursor.fetchone()[0]
 
